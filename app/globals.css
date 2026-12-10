@@ -1,0 +1,246 @@
+﻿@import "tailwindcss";
+
+/* Couleurs du cahier des charges (section 7) */
+@theme {
+  --color-fond: #f5efe6;
+  --color-carte: #fbf8f3;
+  --color-bordure: #e3d5c1;
+  --color-caramel: #a0673a;
+  --color-caramel-fonce: #855230;
+  --color-caramel-clair: #f1e3d3;
+  --color-encre: #3e2c1e;
+  --color-encre-douce: #6b5644;
+  --color-erreur: #a3271f;
+  --color-ok: #2f6b3a;
+
+  --font-titre: var(--police-titre), Georgia, serif;
+  --font-texte: var(--police-texte), system-ui, sans-serif;
+
+  --animate-entree: entree 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fenetre: fenetre 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes entree {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fenetre {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-fond);
+  color: var(--color-encre);
+  font-family: var(--font-texte);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;}
+
+button,
+label,
+a {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-caramel);
+  outline-offset: 2px;
+}
+
+/* Bouton principal : marche au survol, s'enfonce au clic */
+.bouton {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--color-caramel);
+  padding: 0 1.5rem;
+  font-weight: 600;
+  color: #fff;
+  transition: background-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 1px 0 rgb(62 44 30 / 0.15);
+}
+.bouton:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.bouton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.bouton-second {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--color-bordure);
+  background: var(--color-carte);
+  padding: 0 1.25rem;
+  font-weight: 600;
+  color: var(--color-encre);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.bouton-second:active {
+  transform: translateY(1px);
+}
+
+.lien {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--color-bordure);
+  transition: text-decoration-color 0.15s;
+}
+.lien:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Champs de formulaire */
+.champ {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--color-bordure);
+  background: #fff;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  color: var(--color-encre);
+  transition: border-color 0.15s;
+}
+.champ:focus {
+  border-color: var(--color-caramel);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(160 103 58 / 0.2);
+}
+.champ[aria-invalid="true"] {
+  border-color: var(--color-erreur);
+}
+
+/* Option à toucher (case ou bouton radio caché, carte visible) */
+.option {
+  position: relative;
+  display: flex;
+  min-height: 56px;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  border: 2px solid var(--color-bordure);
+  background: var(--color-carte);
+  padding: 0.75rem 1rem;
+  font-weight: 500;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+  user-select: none;
+}
+.option:active {
+  transform: translateY(1px);
+}
+.option:has(input:checked) {
+  border-color: var(--color-caramel);
+  background: var(--color-caramel-clair);
+}
+.option:has(input:focus-visible) {
+  outline: 3px solid var(--color-caramel);
+  outline-offset: 2px;
+}
+.option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.option .coche {
+  display: grid;
+  height: 1.5rem;
+  width: 1.5rem;
+  flex: none;
+  place-items: center;
+  border: 2px solid #cdb89c;
+  background: #fff;
+  color: transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.option:has(input:checked) .coche {
+  border-color: var(--color-caramel);
+  background: var(--color-caramel);
+  color: #fff;
+}
+
+.photo-zoom img {
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Survol : seulement avec une souris, pour qu'un doigt ne laisse pas d'état collé */
+@media (hover: hover) {
+  .bouton:hover {
+    background: var(--color-caramel-fonce);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px -4px rgb(62 44 30 / 0.35);
+  }
+  .bouton-second:hover {
+    border-color: var(--color-caramel);
+    transform: translateY(-1px);
+  }
+  .option:hover {
+    border-color: #cdb89c;
+    transform: translateY(-1px);
+  }
+  .option:has(input:checked):hover {
+    border-color: var(--color-caramel);
+  }
+  .champ:hover {
+    border-color: #cdb89c;
+  }
+  .photo-zoom:hover img {
+    transform: scale(1.03);
+  }
+}
+
+/* La page ne défile pas derrière le récapitulatif */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Zone sûre des téléphones à encoche */
+.bas-sur {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Récapitulatif : panneau qui monte du bas sur téléphone */
+@media (max-width: 639px) {
+  dialog.panneau {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+  dialog.panneau[open] {
+    animation: panneau 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes panneau {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
