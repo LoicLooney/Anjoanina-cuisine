@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { commandesOuvertes, JOUR_FIN_COMMANDES } from "@/lib/calendrier";
 import { lireCatalogue } from "@/lib/produits";
 import { supabase } from "@/lib/supabase";
 import { lireCommande } from "@/lib/validation";
@@ -6,6 +7,12 @@ import { lireCommande } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function POST(requete: Request) {
+  if (!commandesOuvertes()) {
+    return NextResponse.json(
+      { erreur: `Les commandes sont closes depuis le ${JOUR_FIN_COMMANDES}.` },
+      { status: 403 },
+    );
+  }
   let corps: unknown;
   try {
     corps = await requete.json();
@@ -52,7 +59,7 @@ export async function POST(requete: Request) {
     return NextResponse.json(
       {
         erreur: jus
-          ? "Un des jus choisis n'est plus disponible. Modifiez le menu concerné."
+          ? "Un des fruits choisis n'est plus disponible. Modifiez le menu concerné."
           : "La commande n'a pas pu être enregistrée. Réessayez dans un instant.",
       },
       { status: jus ? 422 : 500 },

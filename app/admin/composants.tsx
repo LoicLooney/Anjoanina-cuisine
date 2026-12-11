@@ -93,10 +93,12 @@ export function CarteCommande({ c }: { c: CommandeComplete }) {
           {c.lignes_commande.map((l, i) => (
             <li key={l.id} className="rounded-xl border border-bordure bg-white px-3 py-2">
               <p className="font-semibold">
-                Menu {i + 1} · jus {l.jus?.nom ?? "?"}
+                Menu {i + 1} · jus{" "}
+                {l.jus?.length ? liste(l.jus.map((n) => n.toLowerCase())).toLowerCase() : (l.ancien_jus?.nom ?? "?")}
               </p>
               <p className="text-sm text-encre-douce">
-                {liste(l.viande)} · {liste(l.garniture)} · {liste(l.sauce)} ·{" "}
+                {liste(l.viande)} · {liste(l.garniture)} ·{" "}
+                {l.sauce?.length ? <>{liste(l.sauce)} · </> : null}
                 {l.crudites ? "avec crudités" : "sans crudités"}
               </p>
             </li>

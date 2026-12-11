@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { commandesOuvertes, JOUR_FIN_COMMANDES, JOUR_LIVRAISON } from "@/lib/calendrier";
 import { ariary } from "@/lib/format";
+import { majuscule } from "@/lib/options";
 import { lireCatalogue, type Catalogue } from "@/lib/produits";
 import Commande from "./commande";
 import photoMenu from "@/public/images/menu.webp";
@@ -18,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   } catch {
     // Base indisponible : valeurs par défaut
   }
-  const description = `Composez votre sandwich, choisissez votre jus : ${ariary(prix)} le menu, livré.`;
+  const description = `Sandwich composé et jus maison : ${ariary(prix)} le menu. Livraison le ${JOUR_LIVRAISON}, commandes jusqu'au ${JOUR_FIN_COMMANDES}.`;
   return {
     title: "Anjoanina'cuisine · Sandwich et jus maison",
     description,
@@ -41,6 +43,7 @@ export default async function Accueil() {
   } catch (e) {
     console.error(e);
   }
+  const ouvert = commandesOuvertes();
 
   return (
     <>
@@ -63,10 +66,10 @@ export default async function Accueil() {
       <main>
         {/* Premier écran : la photo, ce qui est vendu, le prix */}
         <section className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-10 pt-2 sm:px-6 md:grid-cols-[1fr_1.25fr] md:gap-12 md:pb-16 md:pt-6">
-          <div className="photo-zoom relative aspect-[3/2] overflow-hidden rounded-2xl bg-bordure animate-entree md:order-2">
+          <div className="photo-zoom relative aspect-[3/2] overflow-hidden rounded-2xl bg-white animate-entree md:order-2">
             <Image
               src={photoMenu}
-              alt="Sandwich baguette au poulet, jambon, fromage fondu et oignons caramélisés, avec un jus de fraise"
+              alt="Sandwich baguette au poulet, jambon, fromage fondu et oignons caramélisés, avec des jus de mangue et d'ananas"
               fill
               priority
               placeholder="blur"
@@ -79,19 +82,40 @@ export default async function Accueil() {
               Votre sandwich composé et un jus maison, livrés.
             </h1>
             <p className="mt-5 max-w-md text-lg text-encre-douce">
-              Choisissez la garniture, la viande, la sauce et le jus. Le fromage fondu est déjà dedans.
+              Choisissez la garniture, la viande et les fruits de votre jus. Le fromage fondu est déjà dedans.
             </p>
             <p className="mt-6 flex items-baseline gap-3">
               <span className="font-titre text-4xl font-semibold">{ariary(catalogue?.prix ?? 20000)}</span>
               <span className="text-encre-douce">le menu, jus compris</span>
             </p>
-            <a href="#composer" className="bouton mt-7 w-full sm:w-auto">
-              Composer mon menu
-            </a>
+            <dl className="mt-5 grid max-w-md grid-cols-2 overflow-hidden rounded-xl border border-bordure bg-carte">
+              <div className="px-4 py-3">
+                <dt className="text-sm text-encre-douce">Livraison</dt>
+                <dd className="font-semibold">{majuscule(JOUR_LIVRAISON)}</dd>
+              </div>
+              <div className="border-l border-bordure px-4 py-3">
+                <dt className="text-sm text-encre-douce">Commandes jusqu&apos;au</dt>
+                <dd className="font-semibold">{majuscule(JOUR_FIN_COMMANDES)}</dd>
+              </div>
+            </dl>
+            {ouvert && (
+              <a href="#composer" className="bouton mt-6 w-full sm:w-auto">
+                Composer mon menu
+              </a>
+            )}
           </div>
         </section>
 
-        {catalogue ? (
+        {!ouvert ? (
+          <section id="composer" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+            <div className="rounded-2xl border border-bordure bg-carte p-6 sm:p-8">
+              <h2 className="font-titre text-2xl font-semibold">Commandes closes</h2>
+              <p className="mt-3 text-encre-douce">
+                Les commandes se sont arrêtées le {JOUR_FIN_COMMANDES}. Merci à tous, livraison le {JOUR_LIVRAISON}.
+              </p>
+            </div>
+          </section>
+        ) : catalogue ? (
           <Commande prix={catalogue.prix} jus={catalogue.jus} />
         ) : (
           <section id="composer" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">

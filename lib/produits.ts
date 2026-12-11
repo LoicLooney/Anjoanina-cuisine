@@ -11,14 +11,15 @@ export type Catalogue = {
 /** Prix du menu et jus disponibles, lus dans la base. */
 export async function lireCatalogue(): Promise<Catalogue> {
   // En local, sans base configurée : catalogue d'essai pour voir la page.
-  if (process.env.NODE_ENV === "development" && !process.env.SUPABASE_URL) {
+  // (ou avec CATALOGUE_ESSAI=1 pour tester la page sans toucher à la base)
+  if (process.env.NODE_ENV === "development" && (!process.env.SUPABASE_URL || process.env.CATALOGUE_ESSAI === "1")) {
     return {
       prix: 20000,
       photoMenu: "/images/menu.webp",
       jus: [
-        { id: 1, nom: "Fraise", description: "Fraises mixées, bien frais", photo: null },
-        { id: 2, nom: "Mangue", description: "Mangue mûre, texture onctueuse", photo: null },
-        { id: 3, nom: "Grenadelle", description: "Fruit de la passion, acidulé", photo: null },
+        { id: 1, nom: "Citron", description: "Frais et acidulé", photo: null },
+        { id: 2, nom: "Mangue", description: "Mûre et onctueuse", photo: null },
+        { id: 3, nom: "Ananas", description: "Doux et parfumé", photo: null },
       ],
     };
   }

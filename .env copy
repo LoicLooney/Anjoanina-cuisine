@@ -2,15 +2,15 @@
 # Sur Vercel : Settings > Environment Variables (jamais dans le code).
 
 # Supabase > Project Settings > API (ou Data API)
-SUPABASE_URL=https://votre-projet.supabase.co
+SUPABASE_URL=https://xkpfznvizyuozmqcepbg.supabase.co
 # Clé "service_role" (ou "secret"), utilisée uniquement côté serveur
-SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_7oQaWQB8G2BGEZHGEvomag_UrPxFeBc
 
 # Espace administrateur
-ADMIN_USERNAME=
-ADMIN_PASSWORD=
+ADMIN_USERNAME=Anjoanina
+ADMIN_PASSWORD=265626462-Anjoanina
 # Chaîne aléatoire d'au moins 32 caractères
-SESSION_SECRET=
+SESSION_SECRET=zBJNJKltKJnVzsMz1aZHB-1cE5kjMscZJaTSVQo_qwc
 
 # Adresse publique du site, pour l'aperçu Facebook (facultatif sur Vercel)
 # NEXT_PUBLIC_SITE_URL=https://anjoanina-cuisine.vercel.app

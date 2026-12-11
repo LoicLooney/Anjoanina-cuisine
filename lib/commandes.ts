@@ -7,10 +7,14 @@ export type LigneCommande = {
   id: number;
   garniture: string[];
   viande: string[];
-  sauce: string[];
+  /** Vide depuis le retrait du choix de sauce ; rempli sur les premières commandes */
+  sauce: string[] | null;
   crudites: boolean;
   prix_unitaire: number;
-  jus: { nom: string } | null;
+  /** Fruits du jus (nouveau format) */
+  jus: string[] | null;
+  /** Jus unique (premières commandes) */
+  ancien_jus: { nom: string } | null;
 };
 
 export type CommandeComplete = {
@@ -28,7 +32,7 @@ export type CommandeComplete = {
 
 const CHAMPS =
   "id, date_commande, nom_client, facebook, telephone, adresse_livraison, nombre_menus, prix_total, statut, " +
-  "lignes_commande(id, garniture, viande, sauce, crudites, prix_unitaire, jus:produits(nom))";
+  "lignes_commande(id, garniture, viande, sauce, crudites, prix_unitaire, jus, ancien_jus:produits(nom))";
 
 function trier(c: CommandeComplete[]): CommandeComplete[] {
   for (const x of c) x.lignes_commande.sort((a, b) => a.id - b.id);

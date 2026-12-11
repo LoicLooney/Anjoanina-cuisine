@@ -44,11 +44,15 @@ create table if not exists public.lignes_commande (
                   and garniture <@ array['oignons caramélisés', 'salade']),
   viande        text[]  not null check (cardinality(viande) >= 1
                   and viande <@ array['jambon', 'poulet']),
-  sauce         text[]  not null check (cardinality(sauce) >= 1
-                  and sauce <@ array['mayonnaise', 'ketchup']),
+  -- Plus de choix de sauce : colonne gardée vide pour les nouvelles commandes
+  sauce         text[]  default '{}',
   crudites      boolean not null,
-  jus_id        bigint  not null references public.produits (id),
-  prix_unitaire integer not null check (prix_unitaire >= 0)
+  -- Jus : mélange de 1 à 3 fruits, noms copiés au moment de la commande
+  jus           text[],
+  -- Ancien format (un seul jus) : gardé pour les premières commandes
+  jus_id        bigint  references public.produits (id),
+  prix_unitaire integer not null check (prix_unitaire >= 0),
+  constraint lignes_commande_jus_present check (jus_id is not null or cardinality(jus) >= 1)
 );
 
 create index if not exists lignes_commande_commande_idx on public.lignes_commande (commande_id);
@@ -74,6 +78,14 @@ alter table public.tentatives_connexion enable row level security;
 revoke all on public.produits, public.commandes, public.lignes_commande, public.tentatives_connexion
   from anon, authenticated;
 
+-- Droits explicites pour la clé secrète (utile si « exposer automatiquement
+-- les nouvelles tables » est désactivé dans Data API)
+grant usage on schema public to service_role;
+grant select, insert, update, delete
+  on public.produits, public.commandes, public.lignes_commande, public.tentatives_connexion
+  to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 -- ---------------------------------------------------------------
 -- 3. Enregistrement d'une commande en une seule transaction.
 --    Revérifie le prix, les jus et les options côté base.
@@ -95,7 +107,8 @@ declare
   v_nombre      integer;
   v_commande_id bigint;
   v_ligne       jsonb;
-  v_jus_id      bigint;
+  v_ids         bigint[];
+  v_jus         text[];
 begin
   select prix into v_prix from produits where categorie = 'menu' limit 1;
   if v_prix is null then
@@ -116,19 +129,27 @@ begin
   returning id into v_commande_id;
 
   for v_ligne in select * from jsonb_array_elements(p_lignes) loop
-    v_jus_id := (v_ligne ->> 'jus_id')::bigint;
-    if not exists (select 1 from produits where id = v_jus_id and categorie = 'jus' and disponible) then
-      raise exception 'Jus indisponible: %', v_jus_id;
+    -- Fruits du jus : tous doivent exister et être disponibles
+    if jsonb_typeof(v_ligne -> 'jus') <> 'array' then
+      raise exception 'Jus indisponible';
+    end if;
+    select array_agg(distinct x::bigint) into v_ids
+      from jsonb_array_elements_text(v_ligne -> 'jus') as x;
+    select array_agg(p.nom order by p.id) into v_jus
+      from produits p
+      where p.categorie = 'jus' and p.disponible and p.id = any (v_ids);
+    if v_ids is null or v_jus is null or cardinality(v_jus) <> cardinality(v_ids) then
+      raise exception 'Jus indisponible';
     end if;
 
-    insert into lignes_commande (commande_id, garniture, viande, sauce, crudites, jus_id, prix_unitaire)
+    insert into lignes_commande (commande_id, garniture, viande, sauce, crudites, jus, prix_unitaire)
     values (
       v_commande_id,
       array(select jsonb_array_elements_text(v_ligne -> 'garniture')),
       array(select jsonb_array_elements_text(v_ligne -> 'viande')),
       array(select jsonb_array_elements_text(v_ligne -> 'sauce')),
       (v_ligne ->> 'crudites')::boolean,
-      v_jus_id,
+      v_jus,
       v_prix
     );
   end loop;

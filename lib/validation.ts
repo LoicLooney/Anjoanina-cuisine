@@ -2,7 +2,6 @@
 import {
   GARNITURES,
   MAX_MENUS,
-  SAUCES,
   VIANDES,
   type Menu,
   type MenuValide,
@@ -25,16 +24,16 @@ export function formaterTelephone(n: string): string {
   return n.length === 10 ? `${n.slice(0, 3)} ${n.slice(3, 5)} ${n.slice(5, 8)} ${n.slice(8)}` : n;
 }
 
-export type ErreursMenu = Partial<Record<"garniture" | "viande" | "sauce" | "crudites" | "jus", string>>;
+export type ErreursMenu = Partial<Record<"garniture" | "viande" | "crudites" | "jus", string>>;
 
 export function verifierMenu(menu: Menu, jusDisponibles: number[]): ErreursMenu {
   const e: ErreursMenu = {};
   if (menu.garniture.length === 0) e.garniture = "Choisissez au moins une garniture.";
   if (menu.viande.length === 0) e.viande = "Choisissez au moins une viande.";
-  if (menu.sauce.length === 0) e.sauce = "Choisissez au moins une sauce.";
   if (menu.crudites === null) e.crudites = "Indiquez avec ou sans crudités.";
-  if (menu.jus_id === null) e.jus = "Choisissez un jus.";
-  else if (!jusDisponibles.includes(menu.jus_id)) e.jus = "Ce jus n'est plus disponible, choisissez-en un autre.";
+  if (menu.jus.length === 0) e.jus = "Choisissez au moins un fruit pour le jus.";
+  else if (menu.jus.some((id) => !jusDisponibles.includes(id)))
+    e.jus = "Un fruit choisi n'est plus disponible, changez votre choix.";
   return e;
 }
 
@@ -96,16 +95,23 @@ export function lireCommande(
     const m = c.menus[i] as Record<string, unknown> | null;
     const garniture = sousEnsemble(m?.garniture, GARNITURES);
     const viande = sousEnsemble(m?.viande, VIANDES);
-    const sauce = sousEnsemble(m?.sauce, SAUCES);
     const crudites = typeof m?.crudites === "boolean" ? m.crudites : null;
-    const jus = typeof m?.jus_id === "number" && Number.isInteger(m.jus_id) ? m.jus_id : null;
-    if (!garniture || !viande || !sauce || crudites === null || jus === null) {
+    const brut = m?.jus;
+    const jusValide =
+      Array.isArray(brut) &&
+      brut.length > 0 &&
+      brut.length <= jusDisponibles.length &&
+      brut.every((x) => typeof x === "number" && Number.isInteger(x));
+    if (!garniture || !viande || crudites === null || !jusValide) {
       return { ok: false, erreur: `Le menu ${i + 1} est incomplet.` };
     }
-    if (!jusDisponibles.includes(jus)) {
-      return { ok: false, erreur: `Le jus du menu ${i + 1} n'est plus disponible. Modifiez ce menu.` };
+    const ids = brut as number[];
+    if (ids.some((id) => !jusDisponibles.includes(id))) {
+      return { ok: false, erreur: `Un fruit du jus du menu ${i + 1} n'est plus disponible. Modifiez ce menu.` };
     }
-    menus.push({ garniture, viande, sauce, crudites, jus_id: jus });
+    // Sans doublon, dans l'ordre du catalogue
+    const jus = jusDisponibles.filter((id) => ids.includes(id));
+    menus.push({ garniture, viande, crudites, jus });
   }
 
   return {

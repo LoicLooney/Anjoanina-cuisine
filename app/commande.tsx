@@ -1,11 +1,11 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { JOUR_LIVRAISON } from "@/lib/calendrier";
 import { ariary, pluriel } from "@/lib/format";
 import {
   GARNITURES,
   MAX_MENUS,
-  SAUCES,
   VIANDES,
   liste,
   majuscule,
@@ -23,7 +23,7 @@ import {
   type ErreursMenu,
 } from "@/lib/validation";
 
-const MENU_VIDE: Menu = { garniture: [], viande: [], sauce: [], crudites: null, jus_id: null };
+const MENU_VIDE: Menu = { garniture: [], viande: [], crudites: null, jus: [] };
 const CLIENT_VIDE: Client = { nom_client: "", facebook: "", telephone: "", adresse_livraison: "" };
 
 type Confirmation = { id: number; nombre_menus: number; prix_total: number };
@@ -42,11 +42,16 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const fenetre = useRef<HTMLDialogElement>(null);
   const idsJus = jus.map((j) => j.id);
-  const nomJus = (id: number) => jus.find((j) => j.id === id)?.nom ?? "Jus indisponible";
+  // [1, 2] → « Citron et mangue » (dans l'ordre du catalogue)
+  const nomJus = (ids: number[]) => {
+    const noms = jus.filter((j) => ids.includes(j.id)).map((j) => j.nom.toLowerCase());
+    return noms.length ? liste(noms) : "Jus indisponible";
+  };
+  const jusIndisponible = (m: MenuValide) => m.jus.some((id) => !idsJus.includes(id));
 
   const plein = menus.length >= MAX_MENUS && enEdition === null;
 
-  function basculer<K extends "garniture" | "viande" | "sauce">(cle: K, valeur: Menu[K][number]) {
+  function basculer<K extends "garniture" | "viande">(cle: K, valeur: Menu[K][number]) {
     setComposition((c) => {
       const actuel = c[cle] as string[];
       const suivant = actuel.includes(valeur) ? actuel.filter((v) => v !== valeur) : [...actuel, valeur];
@@ -67,9 +72,8 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
     const valide: MenuValide = {
       garniture: GARNITURES.filter((g) => composition.garniture.includes(g)),
       viande: VIANDES.filter((v) => composition.viande.includes(v)),
-      sauce: SAUCES.filter((s) => composition.sauce.includes(s)),
       crudites: composition.crudites!,
-      jus_id: composition.jus_id!,
+      jus: idsJus.filter((id) => composition.jus.includes(id)),
     };
     if (enEdition !== null) {
       setMenus((m) => m.map((x, i) => (i === enEdition ? valide : x)));
@@ -117,8 +121,8 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
     let panier = "";
     if (menus.length === 0) {
       panier = "Ajoutez au moins un menu avec le bouton « Ajouter ce menu ».";
-    } else if (menus.some((m) => !idsJus.includes(m.jus_id))) {
-      panier = "Un jus choisi n'est plus disponible : modifiez le menu concerné.";
+    } else if (menus.some(jusIndisponible)) {
+      panier = "Un fruit choisi n'est plus disponible : modifiez le menu concerné.";
     }
     setErreurPanier(panier);
     if (panier) {
@@ -175,7 +179,9 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
           <p className="mt-3 text-lg text-encre-douce">
             Commande n° {confirmation.id} : {pluriel(confirmation.nombre_menus, "menu")}, {ariary(confirmation.prix_total)}.
           </p>
-          <p className="mt-2 text-encre-douce">Nous vous appelons bientôt pour confirmer la livraison.</p>
+          <p className="mt-2 text-encre-douce">
+            Nous vous appelons bientôt pour confirmer. Livraison le {JOUR_LIVRAISON}.
+          </p>
           <button type="button" className="bouton-second mt-7" onClick={() => setConfirmation(null)}>
             Passer une autre commande
           </button>
@@ -218,15 +224,6 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
               erreur={erreursMenu.viande}
               onBasculer={(v) => basculer("viande", v)}
             />
-            <GroupeCases
-              titre="Sauce"
-              aide="une ou les deux"
-              nom="sauce"
-              options={SAUCES}
-              coches={composition.sauce}
-              erreur={erreursMenu.sauce}
-              onBasculer={(v) => basculer("sauce", v)}
-            />
 
             <fieldset data-groupe="crudites" aria-describedby={erreursMenu.crudites ? "erreur-crudites" : undefined}>
               <legend className="mb-3 font-semibold">
@@ -259,7 +256,7 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
 
             <fieldset data-groupe="jus" aria-describedby={erreursMenu.jus ? "erreur-jus" : undefined}>
               <legend className="mb-3 font-semibold">
-                Jus <span className="font-normal text-encre-douce">· compris dans le menu</span>
+                Jus <span className="font-normal text-encre-douce">· 1, 2 ou 3 fruits mélangés, compris dans le menu</span>
               </legend>
               {jus.length === 0 ? (
                 <p className="rounded-xl border border-bordure bg-white p-4 text-encre-douce">
@@ -273,11 +270,15 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
                       className="option photo-zoom gap-0! overflow-hidden p-0! sm:flex-col sm:items-stretch!"
                     >
                       <input
-                        type="radio"
+                        type="checkbox"
                         name="jus"
-                        checked={composition.jus_id === j.id}
+                        value={j.id}
+                        checked={composition.jus.includes(j.id)}
                         onChange={() => {
-                          setComposition((c) => ({ ...c, jus_id: j.id }));
+                          setComposition((c) => ({
+                            ...c,
+                            jus: c.jus.includes(j.id) ? c.jus.filter((x) => x !== j.id) : [...c.jus, j.id],
+                          }));
                           setErreursMenu((e) => ({ ...e, jus: undefined }));
                         }}
                       />
@@ -289,13 +290,18 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
                             <span className="block text-sm font-normal text-encre-douce">{j.description}</span>
                           )}
                         </span>
-                        <span className="coche rounded-full" aria-hidden="true">
+                        <span className="coche rounded-md" aria-hidden="true">
                           <Coche />
                         </span>
                       </span>
                     </label>
                   ))}
                 </div>
+              )}
+              {composition.jus.length > 0 && (
+                <p className="mt-3 text-encre-douce">
+                  Votre jus : <span className="font-semibold text-encre">{nomJus(composition.jus)}</span>
+                </p>
               )}
               <Erreur id="erreur-jus" texte={erreursMenu.jus} />
             </fieldset>
@@ -359,11 +365,11 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold">
-                      Menu {i + 1} <span className="font-normal text-encre-douce">· jus {nomJus(m.jus_id)}</span>
+                      Menu {i + 1} <span className="font-normal text-encre-douce">· jus {nomJus(m.jus).toLowerCase()}</span>
                     </p>
                     <p className="mt-1 text-encre-douce">{resumeSandwich(m)}</p>
-                    {!idsJus.includes(m.jus_id) && (
-                      <p className="mt-1 font-semibold text-erreur">Ce jus n&apos;est plus disponible.</p>
+                    {jusIndisponible(m) && (
+                      <p className="mt-1 font-semibold text-erreur">Un fruit de ce jus n&apos;est plus disponible.</p>
                     )}
                   </div>
                   <p className="shrink-0 font-semibold">{ariary(prix)}</p>
@@ -488,7 +494,7 @@ export default function Commande({ prix, jus }: { prix: number; jus: Jus[] }) {
               <li key={i} className="border-b border-bordure pb-3">
                 <p className="flex justify-between gap-3 font-semibold">
                   <span>
-                    Menu {i + 1} · jus {nomJus(m.jus_id)}
+                    Menu {i + 1} · jus {nomJus(m.jus).toLowerCase()}
                   </span>
                   <span className="shrink-0">{ariary(prix)}</span>
                 </p>
@@ -537,7 +543,6 @@ function resumeSandwich(m: MenuValide): string {
   return [
     liste(m.viande),
     liste(m.garniture),
-    liste(m.sauce),
     m.crudites ? "Avec crudités" : "Sans crudités",
   ].join(" · ");
 }
@@ -597,6 +602,12 @@ function Erreur({ id, texte }: { id: string; texte?: string }) {
   );
 }
 
+// Couleur du fruit quand le jus n'a pas encore de photo
+const TEINTES_JUS: Record<string, string> = {
+  citron: "#f3e27a",
+  mangue: "#f6b24c",
+  ananas: "#f2cf5b",
+};
 const TEINTES = ["#e9b9a6", "#f0c987", "#e7d08f", "#c9d6a3", "#f2b48f", "#e6a9b4"];
 
 function PhotoJus({ jus }: { jus: Jus }) {
@@ -610,7 +621,9 @@ function PhotoJus({ jus }: { jus: Jus }) {
       </span>
     );
   }
-  const teinte = TEINTES[[...jus.nom].reduce((s, c) => s + c.charCodeAt(0), 0) % TEINTES.length];
+  const teinte =
+    TEINTES_JUS[jus.nom.toLowerCase()] ??
+    TEINTES[[...jus.nom].reduce((s, c) => s + c.charCodeAt(0), 0) % TEINTES.length];
   return (
     <span
       className="grid size-20 flex-none place-items-center self-stretch sm:aspect-[4/3] sm:size-auto"
